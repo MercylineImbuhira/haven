@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customers | Hotel Management System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="customers">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">H</span>
+        <span>Haven <span class="brand-light">Stay</span><small>HOTEL MANAGEMENT</small></span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" data-nav="dashboard"><span class="nav-icon">&#8962;</span>Dashboard</a>
+        <a href="{{ url_for('customers') }}" data-nav="customers"><span class="nav-icon">&#9817;</span>Customers</a>
+        <a href="{{ url_for('rooms') }}" data-nav="rooms"><span class="nav-icon">&#9638;</span>Rooms</a>
+        <a href="{{ url_for('reservations') }}" data-nav="reservations"><span class="nav-icon">&#9635;</span>Reservations</a>
+        <a href="{{ url_for('payments') }}" data-nav="payments"><span class="nav-icon">&#65284;</span>Payments</a>
+        <a href="{{ url_for('reports') }}" data-nav="reports"><span class="nav-icon">&#9636;</span>Reports</a>
+        <a href="{{ url_for('users') }}" data-nav="users"><span class="nav-icon">&#9831;</span>Users</a>
+        <a href="{{ url_for('register_online') }}" target="_blank"><span class="nav-icon">&#9998;</span>Guest Signup Portal</a>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span>MySQL Connected</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+        <div>
+          <p class="overline">HOTEL OPERATIONS</p>
+          <h1>Customers</h1>
+        </div>
+        <div class="topbar-right">
+          <time class="today" id="todayDate"></time>
+          <div class="user-chip">
+            <span class="avatar">A</span>
+            <div><strong>Administrator</strong><small>System user</small></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <section class="panel">
+          <header class="panel-heading">
+            <div>
+              <h2>Customer records</h2>
+              <p>Register and maintain customer information.</p>
+            </div>
+            <div class="heading-actions">
+              <form method="GET" action="{{ url_for('customers') }}" class="search-form">
+                <input type="search" name="q" value="{{ search_term }}" placeholder="Search name, email, phone...">
+                <button type="submit" class="btn btn-outline">Search</button>
+              </form>
+              <button type="button" class="btn" data-open-dialog="addCustomerDialog">+ Add customer</button>
+            </div>
+          </header>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer ID</th>
+                  <th>Full name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Address</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in customers %}
+                  <tr>
+                    <td>#{{ c.customer_id }}</td>
+                    <td>{{ c.full_name }}</td>
+                    <td>{{ c.email }}</td>
+                    <td>{{ c.phone }}</td>
+                    <td>{{ c.address or '—' }}</td>
+                    <td class="action-cell">
+                      <button type="button" class="btn btn-sm btn-outline"
+                              data-edit-customer
+                              data-id="{{ c.customer_id }}"
+                              data-first="{{ c.first_name }}"
+                              data-last="{{ c.last_name }}"
+                              data-email="{{ c.email }}"
+                              data-phone="{{ c.phone }}"
+                              data-address="{{ c.address }}">Edit</button>
+                      <form method="POST" action="{{ url_for('customers') }}" class="inline-form"
+                            onsubmit="return confirm('Delete customer {{ c.full_name }}?');">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="customer_id" value="{{ c.customer_id }}">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="6" class="empty-state">No customers found.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        Hotel Room Reservation Management System <span>&bull;</span> <span id="currentYear"></span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Add Customer HTML5 Dialog -->
+  <dialog id="addCustomerDialog" class="modal">
+    <form method="POST" action="{{ url_for('customers') }}" class="modal-form">
+      <header class="modal-header">
+        <h3>Register New Customer</h3>
+        <button type="button" class="modal-close" data-close-dialog>&times;</button>
+      </header>
+      <input type="hidden" name="action" value="add">
+      <div class="grid-2">
+        <label class="field"><span>First Name *</span><input type="text" name="first_name" maxlength="50" required></label>
+        <label class="field"><span>Last Name *</span><input type="text" name="last_name" maxlength="50" required></label>
+      </div>
+      <div class="grid-2">
+        <label class="field"><span>Email *</span><input type="email" name="email" maxlength="100" required></label>
+        <label class="field"><span>Phone *</span><input type="tel" name="phone" maxlength="20" required></label>
+      </div>
+      <label class="field"><span>Address</span><input type="text" name="address" maxlength="255"></label>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn">Save Customer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Edit Customer HTML5 Dialog -->
+  <dialog id="editCustomerDialog" class="modal">
+    <form method="POST" action="{{ url_for('customers') }}" class="modal-form">
+      <header class="modal-header">
+        <h3>Edit Customer</h3>
+        <button type="button" class="modal-close" data-close-dialog>&times;</button>
+      </header>
+      <input type="hidden" name="action" value="edit">
+      <input type="hidden" name="customer_id" id="editCustId">
+      <div class="grid-2">
+        <label class="field"><span>First Name *</span><input type="text" name="first_name" id="editCustFirst" maxlength="50" required></label>
+        <label class="field"><span>Last Name *</span><input type="text" name="last_name" id="editCustLast" maxlength="50" required></label>
+      </div>
+      <div class="grid-2">
+        <label class="field"><span>Email *</span><input type="email" name="email" id="editCustEmail" maxlength="100" required></label>
+        <label class="field"><span>Phone *</span><input type="tel" name="phone" id="editCustPhone" maxlength="20" required></label>
+      </div>
+      <label class="field"><span>Address</span><input type="text" name="address" id="editCustAddress" maxlength="255"></label>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn">Update Customer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

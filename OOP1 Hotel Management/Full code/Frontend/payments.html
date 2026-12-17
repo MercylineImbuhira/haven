@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payments | Hotel Management System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="payments">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">H</span>
+        <span>Haven <span class="brand-light">Stay</span><small>HOTEL MANAGEMENT</small></span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" data-nav="dashboard"><span class="nav-icon">&#8962;</span>Dashboard</a>
+        <a href="{{ url_for('customers') }}" data-nav="customers"><span class="nav-icon">&#9817;</span>Customers</a>
+        <a href="{{ url_for('rooms') }}" data-nav="rooms"><span class="nav-icon">&#9638;</span>Rooms</a>
+        <a href="{{ url_for('reservations') }}" data-nav="reservations"><span class="nav-icon">&#9635;</span>Reservations</a>
+        <a href="{{ url_for('payments') }}" data-nav="payments"><span class="nav-icon">&#65284;</span>Payments</a>
+        <a href="{{ url_for('reports') }}" data-nav="reports"><span class="nav-icon">&#9636;</span>Reports</a>
+        <a href="{{ url_for('users') }}" data-nav="users"><span class="nav-icon">&#9831;</span>Users</a>
+        <a href="{{ url_for('register_online') }}" target="_blank"><span class="nav-icon">&#9998;</span>Guest Signup Portal</a>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span>MySQL Connected</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+        <div>
+          <p class="overline">HOTEL OPERATIONS</p>
+          <h1>Payments</h1>
+        </div>
+        <div class="topbar-right">
+          <time class="today" id="todayDate"></time>
+          <div class="user-chip">
+            <span class="avatar">A</span>
+            <div><strong>Administrator</strong><small>System user</small></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <section class="panel">
+          <header class="panel-heading">
+            <div>
+              <h2>Payment records</h2>
+              <p>Track payments linked to reservations.</p>
+            </div>
+            <button type="button" class="btn" data-open-dialog="recordPaymentDialog">+ Record payment</button>
+          </header>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Payment ID</th>
+                  <th>Reservation ID</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Payment date</th>
+                  <th>Method</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in payments %}
+                  <tr>
+                    <td>#{{ p.ID }}</td>
+                    <td>#{{ p.Reservation }}</td>
+                    <td>{{ p.Customer }}</td>
+                    <td><strong>${{ "%.2f"|format(p.Amount) }}</strong></td>
+                    <td>{{ p.Date }}</td>
+                    <td>{{ p.Method }}</td>
+                    <td><span class="badge badge-{{ p.Status|lower }}">{{ p.Status }}</span></td>
+                    <td class="action-cell">
+                      {% if p.Status == 'Paid' %}
+                        <form method="POST" action="{{ url_for('payments') }}" class="inline-form"
+                              onsubmit="return confirm('Mark payment #{{ p.ID }} as Refunded?');">
+                          <input type="hidden" name="action" value="refund">
+                          <input type="hidden" name="payment_id" value="{{ p.ID }}">
+                          <button type="submit" class="btn btn-sm btn-outline">Refund</button>
+                        </form>
+                      {% else %}
+                        &mdash;
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="8" class="empty-state">No payments recorded yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        Hotel Room Reservation Management System <span>&bull;</span> <span id="currentYear"></span>
+      </footer>
+    </div>
+  </div>
+
+  <dialog id="recordPaymentDialog" class="modal">
+    <form method="POST" action="{{ url_for('payments') }}" class="modal-form">
+      <header class="modal-header">
+        <h3>Record Payment</h3>
+        <button type="button" class="modal-close" data-close-dialog>&times;</button>
+      </header>
+      <input type="hidden" name="action" value="record">
+      <label class="field">
+        <span>Reservation with Balance Due *</span>
+        <select name="reservation_id" required>
+          <option value="">-- Select Reservation --</option>
+          {% for r in open_reservations %}
+            <option value="{{ r.ID }}">Res #{{ r.ID }} - {{ r.Customer }} (Balance: ${{ "%.2f"|format(r.Balance) }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="grid-2">
+        <label class="field"><span>Amount ($) *</span><input type="number" name="amount" step="0.01" min="0.01" required></label>
+        <label class="field">
+          <span>Payment Method *</span>
+          <select name="method" required>
+            {% for m in methods %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>Payment Date *</span><input type="date" name="payment_date" value="{{ today }}" required></label>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn">Save Payment</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

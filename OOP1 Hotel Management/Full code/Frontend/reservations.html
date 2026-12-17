@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reservations | Hotel Management System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="reservations">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">H</span>
+        <span>Haven <span class="brand-light">Stay</span><small>HOTEL MANAGEMENT</small></span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" data-nav="dashboard"><span class="nav-icon">&#8962;</span>Dashboard</a>
+        <a href="{{ url_for('customers') }}" data-nav="customers"><span class="nav-icon">&#9817;</span>Customers</a>
+        <a href="{{ url_for('rooms') }}" data-nav="rooms"><span class="nav-icon">&#9638;</span>Rooms</a>
+        <a href="{{ url_for('reservations') }}" data-nav="reservations"><span class="nav-icon">&#9635;</span>Reservations</a>
+        <a href="{{ url_for('payments') }}" data-nav="payments"><span class="nav-icon">&#65284;</span>Payments</a>
+        <a href="{{ url_for('reports') }}" data-nav="reports"><span class="nav-icon">&#9636;</span>Reports</a>
+        <a href="{{ url_for('users') }}" data-nav="users"><span class="nav-icon">&#9831;</span>Users</a>
+        <a href="{{ url_for('register_online') }}" target="_blank"><span class="nav-icon">&#9998;</span>Guest Signup Portal</a>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span>MySQL Connected</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+        <div>
+          <p class="overline">HOTEL OPERATIONS</p>
+          <h1>Reservations</h1>
+        </div>
+        <div class="topbar-right">
+          <time class="today" id="todayDate"></time>
+          <div class="user-chip">
+            <span class="avatar">A</span>
+            <div><strong>Administrator</strong><small>System user</small></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <section class="panel">
+          <header class="panel-heading">
+            <div>
+              <h2>Reservation records</h2>
+              <p>Create bookings and monitor reservation status.</p>
+            </div>
+            <button type="button" class="btn" data-open-dialog="newReservationDialog">+ New reservation</button>
+          </header>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Customer</th>
+                  <th>Room</th>
+                  <th>Check-in</th>
+                  <th>Check-out</th>
+                  <th>Total</th>
+                  <th>Paid / Balance</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in reservations %}
+                  <tr>
+                    <td>#{{ r.ID }}</td>
+                    <td>{{ r.Customer }}</td>
+                    <td>Room {{ r.Room }} ({{ r.Type }})</td>
+                    <td>{{ r.CheckIn }}</td>
+                    <td>{{ r.CheckOut }}</td>
+                    <td>${{ "%.2f"|format(r.Total) }}</td>
+                    <td>${{ "%.2f"|format(r.Paid) }} / <strong>${{ "%.2f"|format(r.Balance) }}</strong></td>
+                    <td><span class="badge badge-{{ r.Status|lower }}">{{ r.Status }}</span></td>
+                    <td class="action-cell">
+                      {% if r.Status == 'Pending' %}
+                        <form method="POST" action="{{ url_for('reservations') }}" class="inline-form">
+                          <input type="hidden" name="action" value="confirm">
+                          <input type="hidden" name="reservation_id" value="{{ r.ID }}">
+                          <button type="submit" class="btn btn-sm">Confirm</button>
+                        </form>
+                      {% endif %}
+                      {% if r.Status == 'Confirmed' %}
+                        <form method="POST" action="{{ url_for('reservations') }}" class="inline-form">
+                          <input type="hidden" name="action" value="complete">
+                          <input type="hidden" name="reservation_id" value="{{ r.ID }}">
+                          <button type="submit" class="btn btn-sm">Complete</button>
+                        </form>
+                      {% endif %}
+                      {% if r.Status in ('Pending', 'Confirmed') %}
+                        <form method="POST" action="{{ url_for('reservations') }}" class="inline-form"
+                              onsubmit="return confirm('Cancel reservation #{{ r.ID }}?');">
+                          <input type="hidden" name="action" value="cancel">
+                          <input type="hidden" name="reservation_id" value="{{ r.ID }}">
+                          <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+                        </form>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="9" class="empty-state">No reservations recorded yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        Hotel Room Reservation Management System <span>&bull;</span> <span id="currentYear"></span>
+      </footer>
+    </div>
+  </div>
+
+  <dialog id="newReservationDialog" class="modal">
+    <form method="POST" action="{{ url_for('reservations') }}" class="modal-form">
+      <header class="modal-header">
+        <h3>Create Reservation</h3>
+        <button type="button" class="modal-close" data-close-dialog>&times;</button>
+      </header>
+      <input type="hidden" name="action" value="create">
+      <label class="field">
+        <span>Customer *</span>
+        <select name="customer_id" required>
+          <option value="">-- Choose Registered Customer --</option>
+          {% for c in customers %}
+            <option value="{{ c.customer_id }}">#{{ c.customer_id }} - {{ c.full_name }} ({{ c.email }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Room *</span>
+        <select name="room_id" required>
+          <option value="">-- Choose Available Room --</option>
+          {% for rm in rooms %}
+            <option value="{{ rm.room_id }}">Room {{ rm.room_number }} - {{ rm.room_type }} (${{ rm.price_per_night }}/night)</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="grid-2">
+        <label class="field"><span>Check-in Date *</span><input type="date" name="check_in" min="{{ today }}" required></label>
+        <label class="field"><span>Check-out Date *</span><input type="date" name="check_out" min="{{ today }}" required></label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn">Confirm Booking</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

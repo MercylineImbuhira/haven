@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rooms | Hotel Management System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="rooms">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">H</span>
+        <span>Haven <span class="brand-light">Stay</span><small>HOTEL MANAGEMENT</small></span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" data-nav="dashboard"><span class="nav-icon">&#8962;</span>Dashboard</a>
+        <a href="{{ url_for('customers') }}" data-nav="customers"><span class="nav-icon">&#9817;</span>Customers</a>
+        <a href="{{ url_for('rooms') }}" data-nav="rooms"><span class="nav-icon">&#9638;</span>Rooms</a>
+        <a href="{{ url_for('reservations') }}" data-nav="reservations"><span class="nav-icon">&#9635;</span>Reservations</a>
+        <a href="{{ url_for('payments') }}" data-nav="payments"><span class="nav-icon">&#65284;</span>Payments</a>
+        <a href="{{ url_for('reports') }}" data-nav="reports"><span class="nav-icon">&#9636;</span>Reports</a>
+        <a href="{{ url_for('users') }}" data-nav="users"><span class="nav-icon">&#9831;</span>Users</a>
+        <a href="{{ url_for('register_online') }}" target="_blank"><span class="nav-icon">&#9998;</span>Guest Signup Portal</a>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span>MySQL Connected</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+        <div>
+          <p class="overline">HOTEL OPERATIONS</p>
+          <h1>Rooms</h1>
+        </div>
+        <div class="topbar-right">
+          <time class="today" id="todayDate"></time>
+          <div class="user-chip">
+            <span class="avatar">A</span>
+            <div><strong>Administrator</strong><small>System user</small></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <section class="panel">
+          <header class="panel-heading">
+            <div>
+              <h2>Room inventory</h2>
+              <p>View room types, capacity, rates and availability.</p>
+            </div>
+            <button type="button" class="btn" data-open-dialog="addRoomDialog">+ Add room</button>
+          </header>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Room ID</th>
+                  <th>Room number</th>
+                  <th>Room type</th>
+                  <th>Price per night</th>
+                  <th>Capacity</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in rooms %}
+                  <tr>
+                    <td>#{{ r.room_id }}</td>
+                    <td><strong>{{ r.room_number }}</strong></td>
+                    <td>{{ r.room_type }}</td>
+                    <td>${{ "%.2f"|format(r.price_per_night) }}</td>
+                    <td>{{ r.capacity }} guest(s)</td>
+                    <td><span class="badge badge-{{ r.status|lower }}">{{ r.status }}</span></td>
+                    <td class="action-cell">
+                      <button type="button" class="btn btn-sm btn-outline"
+                              data-edit-room
+                              data-id="{{ r.room_id }}"
+                              data-number="{{ r.room_number }}"
+                              data-type="{{ r.room_type }}"
+                              data-price="{{ r.price_per_night }}"
+                              data-capacity="{{ r.capacity }}"
+                              data-status="{{ r.status }}">Edit</button>
+                      <form method="POST" action="{{ url_for('rooms') }}" class="inline-form"
+                            onsubmit="return confirm('Delete room {{ r.room_number }}?');">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="room_id" value="{{ r.room_id }}">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="7" class="empty-state">No rooms configured yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        Hotel Room Reservation Management System <span>&bull;</span> <span id="currentYear"></span>
+      </footer>
+    </div>
+  </div>
+
+  <dialog id="addRoomDialog" class="modal">
+    <form method="POST" action="{{ url_for('rooms') }}" class="modal-form">
+      <header class="modal-header">
+        <h3>Add New Room</h3>
+        <button type="button" class="modal-close" data-close-dialog>&times;</button>
+      </header>
+      <input type="hidden" name="action" value="add">
+      <div class="grid-2">
+        <label class="field"><span>Room Number *</span><input type="text" name="room_number" maxlength="10" required placeholder="e.g. 402"></label>
+        <label class="field">
+          <span>Room Type *</span>
+          <select name="room_type" required>
+            {% for t in room_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="grid-3">
+        <label class="field"><span>Price / Night ($) *</span><input type="number" name="price_per_night" step="0.01" min="1" required></label>
+        <label class="field"><span>Capacity *</span><input type="number" name="capacity" min="1" value="1" required></label>
+        <label class="field">
+          <span>Status *</span>
+          <select name="status">
+            {% for s in room_statuses %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn">Save Room</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="editRoomDialog" class="modal">
+    <form method="POST" action="{{ url_for('rooms') }}" class="modal-form">
+      <header class="modal-header">
+        <h3>Edit Room</h3>
+        <button type="button" class="modal-close" data-close-dialog>&times;</button>
+      </header>
+      <input type="hidden" name="action" value="edit">
+      <input type="hidden" name="room_id" id="editRoomId">
+      <div class="grid-2">
+        <label class="field"><span>Room Number *</span><input type="text" name="room_number" id="editRoomNumber" maxlength="10" required></label>
+        <label class="field">
+          <span>Room Type *</span>
+          <select name="room_type" id="editRoomType" required>
+            {% for t in room_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="grid-3">
+        <label class="field"><span>Price / Night ($) *</span><input type="number" name="price_per_night" id="editRoomPrice" step="0.01" min="1" required></label>
+        <label class="field"><span>Capacity *</span><input type="number" name="capacity" id="editRoomCapacity" min="1" required></label>
+        <label class="field">
+          <span>Status *</span>
+          <select name="status" id="editRoomStatus">
+            {% for s in room_statuses %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn">Update Room</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

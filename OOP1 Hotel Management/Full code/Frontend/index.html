@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Hotel Management System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="dashboard">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">H</span>
+        <span>Haven <span class="brand-light">Stay</span><small>HOTEL MANAGEMENT</small></span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" data-nav="dashboard"><span class="nav-icon">&#8962;</span>Dashboard</a>
+        <a href="{{ url_for('customers') }}" data-nav="customers"><span class="nav-icon">&#9817;</span>Customers</a>
+        <a href="{{ url_for('rooms') }}" data-nav="rooms"><span class="nav-icon">&#9638;</span>Rooms</a>
+        <a href="{{ url_for('reservations') }}" data-nav="reservations"><span class="nav-icon">&#9635;</span>Reservations</a>
+        <a href="{{ url_for('payments') }}" data-nav="payments"><span class="nav-icon">&#65284;</span>Payments</a>
+        <a href="{{ url_for('reports') }}" data-nav="reports"><span class="nav-icon">&#9636;</span>Reports</a>
+        <a href="{{ url_for('users') }}" data-nav="users"><span class="nav-icon">&#9831;</span>Users</a>
+        <a href="{{ url_for('register_online') }}" target="_blank"><span class="nav-icon">&#9998;</span>Guest Signup Portal</a>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span>MySQL Connected</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+        <div>
+          <p class="overline">HOTEL OPERATIONS</p>
+          <h1>Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <time class="today" id="todayDate"></time>
+          <div class="user-chip">
+            <span class="avatar">A</span>
+            <div><strong>Administrator</strong><small>System user</small></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <section class="stats-grid" aria-label="Hotel metrics">
+          <article class="stat-card">
+            <p>Total Rooms</p>
+            <h2>{{ total_rooms }}</h2>
+            <span>Room inventory</span>
+          </article>
+          <article class="stat-card">
+            <p>Available Rooms</p>
+            <h2>{{ available_rooms }}</h2>
+            <span>Ready for booking</span>
+          </article>
+          <article class="stat-card">
+            <p>Reservations</p>
+            <h2>{{ total_reservations }}</h2>
+            <span>Recorded bookings</span>
+          </article>
+          <article class="stat-card">
+            <p>Customers</p>
+            <h2>{{ total_customers }}</h2>
+            <span>Registered customers</span>
+          </article>
+        </section>
+
+        <section class="panel">
+          <header class="panel-heading">
+            <div>
+              <h2>Recent Reservations</h2>
+              <p>Live overview connected to your Python OOP backend &amp; MySQL database.</p>
+            </div>
+            <a class="btn" href="{{ url_for('reservations') }}">+ New Reservation</a>
+          </header>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Customer</th>
+                  <th>Room</th>
+                  <th>Check-in</th>
+                  <th>Check-out</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in recent_reservations %}
+                  <tr>
+                    <td>#{{ r.ID }}</td>
+                    <td>{{ r.Customer }}</td>
+                    <td>Room {{ r.Room }} ({{ r.Type }})</td>
+                    <td>{{ r.CheckIn }}</td>
+                    <td>{{ r.CheckOut }}</td>
+                    <td>${{ "%.2f"|format(r.Total) }}</td>
+                    <td><span class="badge badge-{{ r.Status|lower }}">{{ r.Status }}</span></td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="7" class="empty-state">No reservations found in database.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel-heading">
+            <div>
+              <h2>Quick access</h2>
+              <p>Open a section to manage hotel records or share the online registration link.</p>
+            </div>
+          </header>
+          <div class="quick-links">
+            <a class="quick-link" href="{{ url_for('register_online') }}">Online Customer Registration Portal <span>&rarr;</span></a>
+            <a class="quick-link" href="{{ url_for('customers') }}">Manage customers <span>&rarr;</span></a>
+            <a class="quick-link" href="{{ url_for('rooms') }}">Manage rooms <span>&rarr;</span></a>
+            <a class="quick-link" href="{{ url_for('reservations') }}">Manage reservations <span>&rarr;</span></a>
+            <a class="quick-link" href="{{ url_for('payments') }}">Manage payments <span>&rarr;</span></a>
+            <a class="quick-link" href="{{ url_for('reports') }}">View financial reports <span>&rarr;</span></a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        Hotel Room Reservation Management System <span>&bull;</span> <span id="currentYear"></span>
+      </footer>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

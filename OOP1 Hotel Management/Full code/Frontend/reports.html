@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports | Hotel Management System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="reports">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">H</span>
+        <span>Haven <span class="brand-light">Stay</span><small>HOTEL MANAGEMENT</small></span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" data-nav="dashboard"><span class="nav-icon">&#8962;</span>Dashboard</a>
+        <a href="{{ url_for('customers') }}" data-nav="customers"><span class="nav-icon">&#9817;</span>Customers</a>
+        <a href="{{ url_for('rooms') }}" data-nav="rooms"><span class="nav-icon">&#9638;</span>Rooms</a>
+        <a href="{{ url_for('reservations') }}" data-nav="reservations"><span class="nav-icon">&#9635;</span>Reservations</a>
+        <a href="{{ url_for('payments') }}" data-nav="payments"><span class="nav-icon">&#65284;</span>Payments</a>
+        <a href="{{ url_for('reports') }}" data-nav="reports"><span class="nav-icon">&#9636;</span>Reports</a>
+        <a href="{{ url_for('users') }}" data-nav="users"><span class="nav-icon">&#9831;</span>Users</a>
+        <a href="{{ url_for('register_online') }}" target="_blank"><span class="nav-icon">&#9998;</span>Guest Signup Portal</a>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span>MySQL Connected</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+        <div>
+          <p class="overline">HOTEL OPERATIONS</p>
+          <h1>Reports</h1>
+        </div>
+        <div class="topbar-right">
+          <time class="today" id="todayDate"></time>
+          <div class="user-chip">
+            <span class="avatar">A</span>
+            <div><strong>Administrator</strong><small>System user</small></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <section class="panel">
+          <header class="panel-heading">
+            <div>
+              <h2>Hotel reports</h2>
+              <p>Review operational and financial summaries.</p>
+            </div>
+          </header>
+
+          <div class="report-grid">
+            <article class="report-card">
+              <h3>Room report</h3>
+              <p>Check room availability across specific check-in and check-out dates.</p>
+              <a class="btn {% if report_type != 'rooms' %}btn-outline{% endif %}" href="{{ url_for('reports', type='rooms') }}">View report</a>
+            </article>
+            <article class="report-card">
+              <h3>Reservation report</h3>
+              <p>Reservation activity, booking status counts, and outstanding balances.</p>
+              <a class="btn {% if report_type != 'reservations' %}btn-outline{% endif %}" href="{{ url_for('reports', type='reservations') }}">View report</a>
+            </article>
+            <article class="report-card">
+              <h3>Payment report</h3>
+              <p>Payment activity, revenue totals, and recorded transactions.</p>
+              <a class="btn {% if report_type != 'payments' %}btn-outline{% endif %}" href="{{ url_for('reports', type='payments') }}">View report</a>
+            </article>
+          </div>
+        </section>
+
+        {% if report_type == 'rooms' %}
+          <section class="panel">
+            <header class="panel-heading">
+              <div><h2>Available Rooms Check</h2><p>Select dates to list rooms free of overlapping bookings.</p></div>
+            </header>
+            <form method="GET" action="{{ url_for('reports') }}" class="filter-bar">
+              <input type="hidden" name="type" value="rooms">
+              <label class="field"><span>Check-in</span><input type="date" name="check_in" value="{{ check_in }}" required></label>
+              <label class="field"><span>Check-out</span><input type="date" name="check_out" value="{{ check_out }}" required></label>
+              <button type="submit" class="btn">Check Availability</button>
+            </form>
+            {% if check_in and check_out %}
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Room</th><th>Type</th><th>Capacity</th><th>Price / Night</th></tr></thead>
+                  <tbody>
+                    {% for rm in avail_rooms %}
+                      <tr><td>{{ rm.Room }}</td><td>{{ rm.Type }}</td><td>{{ rm.Capacity }}</td><td>${{ "%.2f"|format(rm.PricePerNight) }}</td></tr>
+                    {% else %}
+                      <tr><td colspan="4" class="empty-state">No rooms available for those dates.</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+          </section>
+        {% elif report_type == 'payments' %}
+          <section class="panel">
+            <header class="panel-heading"><div><h2>Payment Summary &amp; Ledger</h2></div></header>
+            <div class="stats-grid">
+              {% for s in revenue_summary %}
+                <article class="stat-card"><p>{{ s.Status }} Payments</p><h2>${{ "%.2f"|format(s.Amount) }}</h2><span>{{ s.Payments }} transaction(s)</span></article>
+              {% endfor %}
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Reservation</th><th>Customer</th><th>Amount</th><th>Date</th><th>Method</th><th>Status</th></tr></thead>
+                <tbody>
+                  {% for p in pay_rows %}
+                    <tr><td>#{{ p.ID }}</td><td>#{{ p.Reservation }}</td><td>{{ p.Customer }}</td><td>${{ "%.2f"|format(p.Amount) }}</td><td>{{ p.Date }}</td><td>{{ p.Method }}</td><td>{{ p.Status }}</td></tr>
+                  {% else %}
+                    <tr><td colspan="7" class="empty-state">No payment records.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {% else %}
+          <section class="panel">
+            <header class="panel-heading"><div><h2>Reservation Status Summary</h2></div></header>
+            <div class="stats-grid">
+              {% for s in status_summary %}
+                <article class="stat-card"><p>{{ s.Status }}</p><h2>{{ s.Reservations }}</h2><span>Value: ${{ "%.2f"|format(s.TotalValue) }}</span></article>
+              {% endfor %}
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Customer</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+                <tbody>
+                  {% for r in res_rows %}
+                    <tr>
+                      <td>#{{ r.ID }}</td><td>{{ r.Customer }}</td><td>{{ r.Room }} ({{ r.Type }})</td>
+                      <td>{{ r.CheckIn }}</td><td>{{ r.CheckOut }}</td>
+                      <td>${{ "%.2f"|format(r.Total) }}</td><td>${{ "%.2f"|format(r.Paid) }}</td>
+                      <td>${{ "%.2f"|format(r.Balance) }}</td><td>{{ r.Status }}</td>
+                    </tr>
+                  {% else %}
+                    <tr><td colspan="9" class="empty-state">No reservation records.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {% endif %}
+      </main>
+
+      <footer class="footer">
+        Hotel Room Reservation Management System <span>&bull;</span> <span id="currentYear"></span>
+      </footer>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
